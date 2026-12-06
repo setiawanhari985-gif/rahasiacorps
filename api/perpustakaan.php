@@ -1,13 +1,28 @@
 <?php
-session_start();
+define('COOKIE_SECRET', 'R4h4s14C0rp5_S3cr3tK3y_2024!');
+define('COOKIE_NAME', 'hq_auth');
+
+function verifyAuthCookie() {
+    if (!isset($_COOKIE[COOKIE_NAME])) return false;
+    $parts = explode('|', $_COOKIE[COOKIE_NAME], 2);
+    if (count($parts) !== 2) return false;
+    [$payload, $sig] = $parts;
+    $expected = hash_hmac('sha256', $payload, COOKIE_SECRET);
+    if (!hash_equals($expected, $sig)) return false;
+    $data = json_decode(base64_decode($payload), true);
+    if (!$data || !isset($data['exp']) || time() > $data['exp']) return false;
+    return $data;
+}
+
+$auth = verifyAuthCookie();
 
 // Proteksi halaman
-if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
-    header('Location: index.php');
+if (!$auth) {
+    header('Location: mlebu.php');
     exit;
 }
 
-$username = htmlspecialchars($_SESSION['username']);
+$username = htmlspecialchars($auth['u']);
 
 // Baca semua file PDF dari folder books/
 $books_dir = __DIR__ . '/../books/';
@@ -40,7 +55,7 @@ function formatSize($bytes) {
 
 // Proses logout
 if (isset($_GET['logout'])) {
-    session_destroy();
+    setcookie(COOKIE_NAME, '', ['expires' => time() - 3600, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
     header('Location: index.php');
     exit;
 }
