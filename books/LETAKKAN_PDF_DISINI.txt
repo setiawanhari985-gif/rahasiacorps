@@ -1,0 +1,9 @@
+Letakkan file PDF Anda di folder ini.
+File akan otomatis muncul di halaman Perpustakaan.
+
+Contoh:
+- buku-panduan.pdf
+- materi-training.pdf
+- laporan-2024.pdf
+
+Tidak perlu konfigurasi tambahan.
