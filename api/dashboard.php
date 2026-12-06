@@ -1,14 +1,29 @@
 <?php
-session_start();
+define('COOKIE_SECRET', 'R4h4s14C0rp5_S3cr3tK3y_2024!');
+define('COOKIE_NAME', 'hq_auth');
+
+function verifyAuthCookie() {
+    if (!isset($_COOKIE[COOKIE_NAME])) return false;
+    $parts = explode('|', $_COOKIE[COOKIE_NAME], 2);
+    if (count($parts) !== 2) return false;
+    [$payload, $sig] = $parts;
+    $expected = hash_hmac('sha256', $payload, COOKIE_SECRET);
+    if (!hash_equals($expected, $sig)) return false;
+    $data = json_decode(base64_decode($payload), true);
+    if (!$data || !isset($data['exp']) || time() > $data['exp']) return false;
+    return $data;
+}
+
+$auth = verifyAuthCookie();
 
 // Proteksi halaman - redirect ke login jika belum login
-if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
-    header('Location: index.php');
+if (!$auth) {
+    header('Location: mlebu.php');
     exit;
 }
 
-$username   = htmlspecialchars($_SESSION['username']);
-$login_time = htmlspecialchars($_SESSION['login_time']);
+$username   = htmlspecialchars($auth['u']);
+$login_time = htmlspecialchars($auth['t']);
 
 // Hitung jumlah PDF di folder books/
 $books_dir  = __DIR__ . '/../books/';
@@ -38,9 +53,9 @@ if (is_dir($tugas_dir)) {
     }
 }
 
-// Proses logout
+    // Proses logout
 if (isset($_GET['logout'])) {
-    session_destroy();
+    setcookie(COOKIE_NAME, '', ['expires' => time() - 3600, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
     header('Location: index.php');
     exit;
 }
